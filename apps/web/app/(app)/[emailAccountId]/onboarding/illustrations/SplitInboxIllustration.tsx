@@ -83,10 +83,34 @@ const countsById = new Map(
 );
 
 const sidebarItems = [
-  { id: "inbox", name: msg`Inbox`, Icon: InboxIcon, count: threads.length },
-  { id: "starred", name: msg`Starred`, Icon: StarIcon, count: null },
-  { id: "sent", name: msg`Sent`, Icon: SendIcon, count: null },
-  { id: "drafts", name: msg`Drafts`, Icon: FileIcon, count: null },
+  {
+    id: "inbox",
+    name: msg`Inbox`,
+    Icon: InboxIcon,
+    count: threads.length,
+    className: "text-blue-600 dark:text-blue-400",
+  },
+  {
+    id: "starred",
+    name: msg`Starred`,
+    Icon: StarIcon,
+    count: null,
+    className: "text-amber-500 dark:text-amber-400",
+  },
+  {
+    id: "sent",
+    name: msg`Sent`,
+    Icon: SendIcon,
+    count: null,
+    className: "text-emerald-600 dark:text-emerald-400",
+  },
+  {
+    id: "drafts",
+    name: msg`Drafts`,
+    Icon: FileIcon,
+    count: null,
+    className: "text-violet-600 dark:text-violet-400",
+  },
 ];
 
 export function SplitInboxIllustration() {
@@ -116,16 +140,17 @@ export function SplitInboxIllustration() {
     <IllustrationWindow className="w-full max-w-[720px]">
       <div className="flex h-[440px]">
         <nav className="hidden w-44 shrink-0 flex-col gap-0.5 border-r border-border bg-sidebar p-2 sm:flex">
-          {sidebarItems.map(({ id, name, Icon, count }) => {
-            const { className, content } = getMailSidebarRowPresentation({
-              active: id === "inbox",
-              icon: <Icon className="size-4 shrink-0" />,
-              name: i18n._(name),
-              count,
-              emphasizeCount: true,
-            });
+          {sidebarItems.map(({ id, name, Icon, count, className }) => {
+            const { className: rowClassName, content } =
+              getMailSidebarRowPresentation({
+                active: id === "inbox",
+                icon: <Icon className={`size-4 shrink-0 ${className}`} />,
+                name: i18n._(name),
+                count,
+                emphasizeCount: true,
+              });
             return (
-              <div key={id} className={className}>
+              <div key={id} className={rowClassName}>
                 {content}
               </div>
             );

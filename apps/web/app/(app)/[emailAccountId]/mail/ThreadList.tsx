@@ -12,11 +12,14 @@ import {
   useState,
   useSyncExternalStore,
   type ReactNode,
+  type Ref,
 } from "react";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { MailboxThreadList } from "@inboxzero/mail-ui/MailboxSurface";
 import { ThreadRow } from "@/app/(app)/[emailAccountId]/mail/ThreadRow";
+import { SmartInboxList, type SmartInboxRowInput } from "@/app/(app)/[emailAccountId]/mail/SmartInboxList";
+import type { SmartInboxSections } from "@/app/(app)/[emailAccountId]/mail/smart-inbox";
 import { useAccount } from "@/providers/EmailAccountProvider";
 import {
   getReplyDraftThreadKeys,
@@ -72,6 +75,9 @@ export type ThreadListProps = {
   /** Rows that stand for, or belong to, an inbox bundle, by thread key. */
   rowBundles?: Map<string, InboxBundleRowInfo>;
   onToggleBundle?: (bundleId: string) => void;
+  /** Spark-style grouped inbox; `threads` arrive already reordered into sections. */
+  smartInbox?: boolean;
+  smartInboxSections?: SmartInboxSections | null;
 };
 
 export const ThreadList = memo(function ThreadList({
@@ -98,6 +104,8 @@ export const ThreadList = memo(function ThreadList({
   onScrolledChange,
   rowBundles = NO_BUNDLES,
   onToggleBundle,
+  smartInbox = false,
+  smartInboxSections = null,
 }: ThreadListProps) {
   const { i18n } = useLingui();
   const isMobile = useIsMobile();
@@ -157,6 +165,103 @@ export const ThreadList = memo(function ThreadList({
     },
     [dayStart, i18n, rowBundles],
   );
+
+  const renderThreadRow = useCallback(
+    ({
+      thread,
+      index,
+      isFocused,
+      isSelected,
+      hasAnySelection,
+      selectionEnabled,
+      rowRef,
+      onOpen,
+      onToggleSelect,
+      onSelectRangeTo,
+    }: {
+      thread: ListThread;
+      index: number;
+      isFocused: boolean;
+      isSelected: boolean;
+      hasAnySelection: boolean;
+      selectionEnabled: boolean;
+      rowRef?: Ref<HTMLDivElement>;
+      onOpen: () => void;
+      onToggleSelect: () => void;
+      onSelectRangeTo: () => void;
+    }) => (
+      <ThreadRow
+        compact={isMobile}
+        expandedPreview={expandedPreview}
+        hasAnySelection={hasAnySelection}
+        index={index}
+        isFocused={isFocused}
+        isSelected={isSelected}
+        layout={layout}
+        onOpen={onOpen}
+        onSelectRangeTo={onSelectRangeTo}
+        onToggleSelect={onToggleSelect}
+        rowRef={rowRef}
+        selectionEnabled={selectionEnabled}
+        sentMessageOpen={
+          showSentOpenStatus
+            ? sentMessageOpens?.opens[thread.messages.at(-1)?.id ?? ""]
+            : undefined
+        }
+        hasLocalDraft={draftThreads.has(
+          `${"account" in thread ? thread.account.id : emailAccountId}:${thread.id}`,
+        )}
+        thread={thread}
+        userEmail={userEmail}
+        userLabels={
+          "account" in thread
+            ? (labelsByAccount?.[thread.account.id] ?? NO_LABELS)
+            : userLabels
+        }
+      />
+    ),
+    [
+      draftThreads,
+      emailAccountId,
+      expandedPreview,
+      isMobile,
+      labelsByAccount,
+      layout,
+      sentMessageOpens,
+      showSentOpenStatus,
+      userEmail,
+      userLabels,
+    ],
+  );
+
+  if (smartInbox && smartInboxSections) {
+    return (
+      <SmartInboxList
+        sections={smartInboxSections}
+        renderRow={(input: SmartInboxRowInput) => (
+          <div
+            data-mail-thread-key={getListThreadKey(input.thread)}
+            onPointerEnter={() => onHoverThread?.(input.thread)}
+          >
+            {renderThreadRow(input)}
+          </div>
+        )}
+        focusedIndex={focusedIndex}
+        isSelected={isSelected}
+        selectedCount={selectedCount}
+        selectionEnabled={selectionEnabled}
+        onOpenThread={onOpenThread}
+        onToggleSelect={onToggleSelect}
+        onSelectRangeTo={onSelectRangeTo}
+        showLoadMore={showLoadMore}
+        isLoadingMore={isLoadingMore}
+        onLoadMore={onLoadMore}
+        listKey={listKey}
+        onScrolledChange={onScrolledChange}
+        emptyMessage={emptyMessage}
+      />
+    );
+  }
 
   return (
     <MailboxThreadList
@@ -237,35 +342,18 @@ export const ThreadList = memo(function ThreadList({
                 }}
               />
             ) : null}
-            <ThreadRow
-              compact={isMobile}
-              expandedPreview={expandedPreview}
-              hasAnySelection={row.hasAnySelection}
-              index={row.index}
-              isFocused={row.isFocused}
-              isSelected={row.isSelected}
-              layout={layout}
-              onOpen={row.onOpen}
-              onSelectRangeTo={row.onSelectRangeTo}
-              onToggleSelect={row.onToggleSelect}
-              rowRef={row.rowRef}
-              selectionEnabled={row.selectionEnabled}
-              sentMessageOpen={
-                showSentOpenStatus
-                  ? sentMessageOpens?.opens[row.item.messages.at(-1)?.id ?? ""]
-                  : undefined
-              }
-              hasLocalDraft={draftThreads.has(
-                `${"account" in row.item ? row.item.account.id : emailAccountId}:${row.item.id}`,
-              )}
-              thread={row.item}
-              userEmail={userEmail}
-              userLabels={
-                "account" in row.item
-                  ? (labelsByAccount?.[row.item.account.id] ?? NO_LABELS)
-                  : userLabels
-              }
-            />
+            {renderThreadRow({
+              thread: row.item,
+              index: row.index,
+              isFocused: row.isFocused,
+              isSelected: row.isSelected,
+              hasAnySelection: row.hasAnySelection,
+              selectionEnabled: row.selectionEnabled,
+              rowRef: row.rowRef,
+              onOpen: row.onOpen,
+              onToggleSelect: row.onToggleSelect,
+              onSelectRangeTo: row.onSelectRangeTo,
+            })}
           </div>
         );
       }}

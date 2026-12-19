@@ -114,6 +114,8 @@ type SystemItem = {
   /** null means the row never shows a count (a "sent unread" number is noise). */
   countId: string | null;
   Icon: LucideIcon;
+  /** Spark-style accent color for the folder icon (light + dark). */
+  iconClassName?: string;
 };
 
 export const MAIL_SCHEDULED_TYPE = "scheduled";
@@ -126,6 +128,7 @@ export const MAILBOX_ITEMS: SystemItem[] = [
     type: "draft",
     countId: "DRAFT",
     Icon: FileIcon,
+    iconClassName: "text-violet-600 dark:text-violet-400",
   },
   {
     name: "Sent",
@@ -133,6 +136,7 @@ export const MAILBOX_ITEMS: SystemItem[] = [
     type: "sent",
     countId: null,
     Icon: SendIcon,
+    iconClassName: "text-emerald-600 dark:text-emerald-400",
   },
   {
     name: "Archived",
@@ -140,6 +144,7 @@ export const MAILBOX_ITEMS: SystemItem[] = [
     type: "archive",
     countId: null,
     Icon: ArchiveIcon,
+    iconClassName: "text-teal-600 dark:text-teal-400",
   },
   {
     name: "Starred",
@@ -147,6 +152,7 @@ export const MAILBOX_ITEMS: SystemItem[] = [
     type: "starred",
     countId: null,
     Icon: StarIcon,
+    iconClassName: "text-amber-500 dark:text-amber-400",
   },
   {
     name: "Scheduled",
@@ -154,6 +160,7 @@ export const MAILBOX_ITEMS: SystemItem[] = [
     type: MAIL_SCHEDULED_TYPE,
     countId: null,
     Icon: Clock3Icon,
+    iconClassName: "text-indigo-600 dark:text-indigo-400",
   },
   {
     name: "Spam",
@@ -161,6 +168,7 @@ export const MAILBOX_ITEMS: SystemItem[] = [
     type: "spam",
     countId: null,
     Icon: ShieldAlertIcon,
+    iconClassName: "text-red-600 dark:text-red-400",
   },
   {
     name: "Trash",
@@ -168,6 +176,7 @@ export const MAILBOX_ITEMS: SystemItem[] = [
     type: "trash",
     countId: null,
     Icon: Trash2Icon,
+    iconClassName: "text-gray-500 dark:text-gray-400",
   },
 ];
 
@@ -176,6 +185,8 @@ export type MailCategory = {
   label: MessageDescriptor;
   type: string;
   Icon: LucideIcon;
+  /** Spark-style accent color for the folder icon (light + dark). */
+  iconClassName?: string;
 };
 
 export const MAIL_CATEGORIES: MailCategory[] = [
@@ -184,30 +195,35 @@ export const MAIL_CATEGORIES: MailCategory[] = [
     label: msg`Personal`,
     type: GmailLabel.PERSONAL,
     Icon: UserIcon,
+    iconClassName: "text-sky-600 dark:text-sky-400",
   },
   {
     name: "Social",
     label: msg`Social`,
     type: GmailLabel.SOCIAL,
     Icon: Users2Icon,
+    iconClassName: "text-pink-600 dark:text-pink-400",
   },
   {
     name: "Updates",
     label: msg`Updates`,
     type: GmailLabel.UPDATES,
     Icon: BellIcon,
+    iconClassName: "text-orange-600 dark:text-orange-400",
   },
   {
     name: "Forums",
     label: msg`Forums`,
     type: GmailLabel.FORUMS,
     Icon: MessagesSquareIcon,
+    iconClassName: "text-cyan-600 dark:text-cyan-400",
   },
   {
     name: "Promotions",
     label: msg`Promotions`,
     type: GmailLabel.PROMOTIONS,
     Icon: MegaphoneIcon,
+    iconClassName: "text-fuchsia-600 dark:text-fuchsia-400",
   },
 ];
 
@@ -224,6 +240,10 @@ export const OUTLOOK_INBOX_CATEGORIES: MailCategory[] =
     ...section,
     label: OUTLOOK_INBOX_SECTION_LABELS[section.type],
     Icon: section.type === "focused" ? SparklesIcon : InboxIcon,
+    iconClassName:
+      section.type === "focused"
+        ? "text-indigo-600 dark:text-indigo-400"
+        : "text-gray-500 dark:text-gray-400",
   }));
 
 export function MailSidebar({
@@ -385,7 +405,9 @@ export function MailSidebar({
               unified ||
               (!activeLabelId && !activeFolderId && activeType === "inbox")
             }
-            icon={<InboxIcon className="size-4 shrink-0" />}
+            icon={
+              <InboxIcon className="size-4 shrink-0 text-blue-600 dark:text-blue-400" />
+            }
             name={unified ? t`All inboxes` : t`Inbox`}
             count={unified ? null : displayCount(countsById.get("INBOX"))}
             emphasizeCount
@@ -404,22 +426,28 @@ export function MailSidebar({
             </GroupHeading>
             <SidebarGroupContent open={showMailboxRows}>
               <nav className="flex flex-col gap-px">
-                {MAILBOX_ITEMS.map(({ label, type, countId, Icon }) => (
-                  <NavRow
-                    key={type}
-                    href={hrefFor({ kind: "type", type })}
-                    onNavigate={onNavigate}
-                    active={
-                      !activeLabelId && !activeFolderId && activeType === type
-                    }
-                    icon={<Icon className="size-4 shrink-0" />}
-                    name={i18n._(label)}
-                    count={
-                      countId ? displayCount(countsById.get(countId)) : null
-                    }
-                    collapsed={collapsed}
-                  />
-                ))}
+                {MAILBOX_ITEMS.map(
+                  ({ label, type, countId, Icon, iconClassName }) => (
+                    <NavRow
+                      key={type}
+                      href={hrefFor({ kind: "type", type })}
+                      onNavigate={onNavigate}
+                      active={
+                        !activeLabelId &&
+                        !activeFolderId &&
+                        activeType === type
+                      }
+                      icon={
+                        <Icon className={cn("size-4 shrink-0", iconClassName)} />
+                      }
+                      name={i18n._(label)}
+                      count={
+                        countId ? displayCount(countsById.get(countId)) : null
+                      }
+                      collapsed={collapsed}
+                    />
+                  ),
+                )}
               </nav>
             </SidebarGroupContent>
           </>
@@ -444,7 +472,7 @@ export function MailSidebar({
               </GroupHeading>
               <SidebarGroupContent open={showCategoryRows}>
                 <nav className="flex flex-col gap-px">
-                  {categories.map(({ label, type, Icon }) => (
+                  {categories.map(({ label, type, Icon, iconClassName }) => (
                     <NavRow
                       key={type}
                       href={hrefFor({ kind: "type", type })}
@@ -452,7 +480,11 @@ export function MailSidebar({
                       active={
                         !activeLabelId && !activeFolderId && activeType === type
                       }
-                      icon={<Icon className="size-3.5 shrink-0" />}
+                      icon={
+                        <Icon
+                          className={cn("size-3.5 shrink-0", iconClassName)}
+                        />
+                      }
                       name={i18n._(label)}
                       count={null}
                       collapsed={collapsed}
@@ -488,7 +520,7 @@ export function MailSidebar({
                     active={activeFolderId === folder.id}
                     icon={
                       <FolderIcon
-                        className="size-3.5 shrink-0"
+                        className="size-3.5 shrink-0 text-yellow-600 dark:text-yellow-500"
                         style={
                           collapsed
                             ? undefined

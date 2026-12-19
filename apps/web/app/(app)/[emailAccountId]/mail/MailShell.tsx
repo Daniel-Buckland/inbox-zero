@@ -92,6 +92,10 @@ import {
 } from "@/app/(app)/[emailAccountId]/mail/inbox-bundles";
 import { isOtpThread } from "@/app/(app)/[emailAccountId]/mail/otp-code";
 import {
+  flattenSmartInboxSections,
+  partitionSmartInboxThreads,
+} from "@/app/(app)/[emailAccountId]/mail/smart-inbox";
+import {
   copySelectedThreadText,
   findSelectAllReader,
   selectThreadText,
@@ -565,9 +569,26 @@ export function MailShell() {
       return next;
     });
   }, []);
-  const { rows: threads, rowBundles } = useMemo(
+  // Spark-style grouping applies to the default All view: single account, no
+  // search or scope, and no split filter. Every other view stays a flat list.
+  const isSmartInbox =
+    !!viewedSplit && !!allSplitId && viewedSplit.id === allSplitId;
+  const smartInboxSections = useMemo(
     () =>
-      (bundleInbox || groupBySender) && viewedSplit
+      isSmartInbox
+        ? partitionSmartInboxThreads(listedThreads, userLabels)
+        : null,
+    [isSmartInbox, listedThreads, userLabels],
+  );
+  const { rows: threads, rowBundles } = useMemo(
+    () => {
+      if (smartInboxSections) {
+        return {
+          rows: flattenSmartInboxSections(smartInboxSections),
+          rowBundles: undefined,
+        };
+      }
+      return (bundleInbox || groupBySender) && viewedSplit
         ? bundleInboxThreads({
             threads: listedThreads,
             splits: settings?.splits ?? [],
@@ -579,7 +600,8 @@ export function MailShell() {
             // A sign-in code is wanted now, so it never waits inside a bundle.
             keepVisible: (thread) => isOtpThread(thread, userLabels),
           })
-        : { rows: listedThreads, rowBundles: undefined },
+        : { rows: listedThreads, rowBundles: undefined };
+    },
     [
       bundleInbox,
       groupBySender,
@@ -589,6 +611,7 @@ export function MailShell() {
       userEmail,
       expandedBundleIds,
       userLabels,
+      smartInboxSections,
     ],
   );
   const searchViewIdentity = JSON.stringify([
@@ -2591,6 +2614,8 @@ export function MailShell() {
                           onScrolledChange={setIsListScrolled}
                           rowBundles={rowBundles}
                           onToggleBundle={collapseBundle}
+                          smartInbox={isSmartInbox}
+                          smartInboxSections={smartInboxSections}
                           listKey={
                             isAllAccounts
                               ? `all-accounts:${searchQuery ?? displayedActiveSplitId}`
